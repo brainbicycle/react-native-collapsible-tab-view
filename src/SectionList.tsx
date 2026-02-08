@@ -43,7 +43,7 @@ function SectionListImpl<R>(
   passRef: React.Ref<RNSectionList>
 ): React.ReactElement {
   const name = useTabNameContext()
-  const { setRef, contentInset } = useTabsContext()
+  const { setRef, contentInset, scrollY } = useTabsContext()
   const ref = useSharedAnimatedRef<RNSectionList<unknown>>(passRef)
 
   const { scrollHandler, enable } = useScrollHandlerY(name)
@@ -90,8 +90,12 @@ function SectionListImpl<R>(
     [contentInset]
   )
 
+  // Capture the initial scrollY value on first render
+  // This ensures tabs that mount after sync has already run will start at the correct position
+  const initialScrollY = React.useRef(scrollY.value[name] || 0)
+
   const memoContentOffset = React.useMemo(
-    () => ({ x: 0, y: -contentInset }),
+    () => ({ x: 0, y: -(contentInset - initialScrollY.current) }),
     [contentInset]
   )
 

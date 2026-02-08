@@ -70,7 +70,7 @@ function MasonryFlashListImpl<R>(
   passRef: React.Ref<MasonryFlashListMemoRef>
 ) {
   const name = useTabNameContext()
-  const { setRef, contentInset } = useTabsContext()
+  const { setRef, contentInset, scrollY } = useTabsContext()
   const recyclerRef = useSharedAnimatedRef<any>(null)
   const ref = useSharedAnimatedRef<any>(passRef)
 
@@ -125,8 +125,12 @@ function MasonryFlashListImpl<R>(
     [contentInset]
   )
 
+  // Capture the initial scrollY value on first render
+  // This ensures tabs that mount after sync has already run will start at the correct position
+  const initialScrollY = React.useRef(scrollY.value[name] || 0)
+
   const memoContentOffset = React.useMemo(
-    () => ({ x: 0, y: -contentInset }),
+    () => ({ x: 0, y: -(contentInset - initialScrollY.current) }),
     [contentInset]
   )
 

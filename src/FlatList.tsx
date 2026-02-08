@@ -36,7 +36,7 @@ function FlatListImpl<R>(
   passRef: React.Ref<RNFlatList>
 ): React.ReactElement {
   const name = useTabNameContext()
-  const { setRef, contentInset } = useTabsContext()
+  const { setRef, contentInset, scrollY } = useTabsContext()
   const ref = useSharedAnimatedRef<RNFlatList<unknown>>(passRef)
 
   const { scrollHandler, enable } = useScrollHandlerY(name)
@@ -83,10 +83,16 @@ function FlatListImpl<R>(
     [contentInset]
   )
 
-  const memoContentOffset = React.useMemo(
-    () => ({ x: 0, y: -contentInset }),
-    [contentInset]
-  )
+  // Capture the initial scrollY value on first render
+  // This ensures tabs that mount after sync has already run will start at the correct position
+  const initialScrollY = React.useRef(scrollY.value[name] || 0)
+
+  const memoContentOffset = React.useMemo(() => {
+    // contentOffset should account for the initial scroll position
+    // e.g., if contentInset is 300 and we should be scrolled to 142,
+    // contentOffset should be -(300 - 142) = -158
+    return { x: 0, y: -(contentInset - initialScrollY.current) }
+  }, [contentInset])
 
   const memoContentContainerStyle = React.useMemo(
     () => [

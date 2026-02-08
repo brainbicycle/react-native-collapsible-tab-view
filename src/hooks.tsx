@@ -280,7 +280,7 @@ export const useScrollHandlerY = (name: TabName) => {
       'worklet'
       enabled.value = toggle
     },
-    [name, refMap, scrollTo]
+    [enabled]
   )
 
   /**
@@ -499,9 +499,14 @@ export const useScrollHandlerY = (name: TabName) => {
         }
 
         if (nextPosition !== null) {
-          // console.log(`sync ${name} ${nextPosition}`)
+          // Only sync tabs that have been mounted (have a ref)
+          const tabRef = refMap[name]
+          if (!tabRef) {
+            return
+          }
+
           scrollY.value[name] = nextPosition
-          scrollTo(refMap[name], 0, nextPosition, false, `[${name}] sync pane`)
+          scrollTo(tabRef, 0, nextPosition, false, `[${name}] sync pane`)
         }
       }
     },

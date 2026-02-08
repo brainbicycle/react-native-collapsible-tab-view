@@ -67,7 +67,7 @@ function FlashListImpl<R>(
   passRef: React.Ref<SPFlashList<any>>
 ) {
   const name = useTabNameContext()
-  const { setRef, contentInset } = useTabsContext()
+  const { setRef, contentInset, scrollY } = useTabsContext()
   const ref = useSharedAnimatedRef<any>(passRef)
   const recyclerRef = useSharedAnimatedRef<any>(null)
 
@@ -122,8 +122,12 @@ function FlashListImpl<R>(
     [contentInset]
   )
 
+  // Capture the initial scrollY value on first render
+  // This ensures tabs that mount after sync has already run will start at the correct position
+  const initialScrollY = React.useRef(scrollY.value[name] || 0)
+
   const memoContentOffset = React.useMemo(
-    () => ({ x: 0, y: -contentInset }),
+    () => ({ x: 0, y: -(contentInset - initialScrollY.current) }),
     [contentInset]
   )
 
