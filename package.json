@@ -13,6 +13,7 @@
   "scripts": {
     "test": "jest",
     "typescript": "tsc --noEmit",
+    "yalc:watch": "nodemon --watch src --ext ts,tsx,js,jsx --exec 'yalc push'",
     "lint": "eslint --ext .js,.ts,.tsx .",
     "release": "release-it",
     "example": "yarn --cwd example",
@@ -79,7 +80,7 @@
     "react": "*",
     "react-native": "*",
     "react-native-pager-view": "*",
-    "react-native-reanimated": ">=3.8.1"
+    "react-native-reanimated": ">=3.8.1 || ^4.0.0"
   },
   "peerDependenciesMeta": {
     "@shopify/flash-list": {
