@@ -124,6 +124,16 @@ export const Container = React.memo(
         Object.fromEntries(tabNamesArray.map((n) => [n, 0]))
       )
 
+      // Debug: track scrollYCurrent changes
+      useAnimatedReaction(
+        () => scrollYCurrent.value,
+        (current, prev) => {
+          if (current !== prev) {
+            console.log(`[ScrollSync] scrollYCurrent changed from ${prev} to ${current}`)
+          }
+        }
+      )
+
       const contentHeights: ContextType['contentHeights'] = useSharedValue(
         tabNamesArray.map(() => 0)
       )
@@ -159,8 +169,12 @@ export const Container = React.memo(
       const resyncTabScroll = () => {
         'worklet'
         for (const name of tabNamesArray) {
+          const ref = refMap[name]
+          if (!ref) {
+            continue
+          }
           scrollToImpl(
-            refMap[name],
+            ref,
             0,
             scrollYCurrent.value - contentInset,
             false
@@ -175,8 +189,15 @@ export const Container = React.memo(
         },
         (trigger) => {
           if (trigger) {
+            // Only resync if we're not at the initial position (scrollYCurrent = 0)
+            // to avoid unnecessary scrolling on mount
+            if (scrollYCurrent.value !== 0) {
+              console.log('[ScrollSync] afterRender trigger - calling resyncTabScroll')
+              resyncTabScroll()
+            } else {
+              console.log('[ScrollSync] afterRender trigger - skipping resync (scrollYCurrent is 0)')
+            }
             afterRender.value = 0
-            resyncTabScroll()
           }
         },
         [tabNamesArray, refMap, afterRender, contentInset]

@@ -278,9 +278,10 @@ export const useScrollHandlerY = (name: TabName) => {
   const enable = useCallback(
     (toggle: boolean) => {
       'worklet'
+      console.log(`[ScrollSync] [${name}] Scroll handler enabled: ${toggle}`)
       enabled.value = toggle
     },
-    [enabled]
+    [enabled, name]
   )
 
   /**
@@ -372,7 +373,7 @@ export const useScrollHandlerY = (name: TabName) => {
             const clampMax =
               contentHeight - (containerHeight || 0) + contentInset
             // make sure the y value is clamped to the scrollable size (clamps overscrolling)
-            scrollYCurrent.value = allowHeaderOverscroll
+            const newScrollY = allowHeaderOverscroll
               ? y
               : interpolate(
                   y,
@@ -380,6 +381,12 @@ export const useScrollHandlerY = (name: TabName) => {
                   [0, clampMax],
                   Extrapolation.CLAMP
                 )
+
+            // Log significant scroll position changes
+            if (Math.abs(newScrollY - scrollYCurrent.value) > 10) {
+              console.log(`[ScrollSync] [${name}] onScroll - contentOffset.y: ${event.contentOffset.y}, normalized y: ${y}, newScrollY: ${newScrollY}`)
+            }
+            scrollYCurrent.value = newScrollY
           } else {
             const { y } = event.contentOffset
             scrollYCurrent.value = y
