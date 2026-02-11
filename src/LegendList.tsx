@@ -80,6 +80,13 @@ function LegendListImpl<T>(
 
   const { progressViewOffset, contentContainerStyle } = useCollapsibleStyle()
 
+  // Debug: log what useCollapsibleStyle returns
+  React.useEffect(() => {
+    console.log(
+      `[ScrollSync] [${name}] useCollapsibleStyle returned - paddingTop: ${contentContainerStyle?.paddingTop}, progressViewOffset: ${progressViewOffset}`
+    )
+  }, [name, contentContainerStyle?.paddingTop, progressViewOffset])
+
   React.useEffect(() => {
     setRef(name, ref)
   }, [name, ref, setRef])
@@ -126,13 +133,17 @@ function LegendListImpl<T>(
   }, [contentInset, name])
 
   const memoContentContainerStyle = React.useMemo(() => {
-    return {
+    const merged = {
       ...(contentContainerStyle || {}),
       ...(typeof _contentContainerStyle === 'object'
         ? _contentContainerStyle
         : {}),
     }
-  }, [_contentContainerStyle, contentContainerStyle])
+    console.log(
+      `[ScrollSync] [${name}] memoContentContainerStyle - paddingTop: ${merged.paddingTop}`
+    )
+    return merged
+  }, [_contentContainerStyle, contentContainerStyle, name])
 
   const memoStyle = React.useMemo(() => [style], [style])
 

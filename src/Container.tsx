@@ -111,7 +111,11 @@ export const Container = React.memo(
 
         // necessary for the refresh control on iOS to be positioned underneath the header
         // this also adjusts the scroll bars to clamp underneath the header area
-        return IS_IOS ? (headerHeight || 0) + (tabBarHeight || 0) : 0
+        const inset = IS_IOS ? (headerHeight || 0) + (tabBarHeight || 0) : 0
+        console.log(
+          `[ScrollSync] contentInset calculated - headerHeight: ${headerHeight}, tabBarHeight: ${tabBarHeight}, contentInset: ${inset}`
+        )
+        return inset
       }, [headerHeight, tabBarHeight, allowHeaderOverscroll])
 
       const snappingTo: ContextType['snappingTo'] = useSharedValue(0)
@@ -168,19 +172,31 @@ export const Container = React.memo(
 
       const resyncTabScroll = () => {
         'worklet'
+        console.log(`[ScrollSync] resyncTabScroll called - scrollYCurrent: ${scrollYCurrent.value}, contentInset: ${contentInset}`)
         for (const name of tabNamesArray) {
           const ref = refMap[name]
           if (!ref) {
+            console.log(`[ScrollSync] Skipping resync for tab [${name}] - no ref available`)
             continue
           }
+          const adjustedY = scrollYCurrent.value - contentInset
+          console.log(`[ScrollSync] Resyncing tab [${name}] to position: ${adjustedY}`)
           scrollToImpl(
             ref,
             0,
-            scrollYCurrent.value - contentInset,
+            adjustedY,
             false
           )
         }
       }
+
+      const scheduleDelayedResync = React.useCallback(() => {
+        console.log('[ScrollSync] Scheduling delayed resync (150ms)')
+        setTimeout(() => {
+          console.log('[ScrollSync] Running delayed resync')
+          runOnUI(resyncTabScroll)()
+        }, 150)
+      }, [resyncTabScroll])
 
       // the purpose of this is to scroll to the proper position if dynamic tabs are changing
       useAnimatedReaction(
@@ -287,10 +303,14 @@ export const Container = React.memo(
 
       useAnimatedReaction(
         () => headerHeight,
-        (_current, prev) => {
-          if (prev === undefined) {
-            // sync scroll if we started with undefined header height
-            resyncTabScroll()
+        (current, prev) => {
+          console.log(`[ScrollSync] headerHeight reaction fired - prev: ${prev}, current: ${current}`)
+          // sync scroll when header height is first measured or changes significantly
+          // prev can be undefined, null, or 0 on initial render
+          if ((!prev || prev === 0) && current > 0) {
+            console.log(`[ScrollSync] headerHeight changed from ${prev} to ${current} - scheduling delayed resync`)
+            // Delay the resync to allow lists to mount and set up contentInset
+            runOnJS(scheduleDelayedResync)()
           }
         }
       )
